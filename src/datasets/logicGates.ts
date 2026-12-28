@@ -1,0 +1,4 @@
+import type {Sample} from '../engine/types'
+import {seededRandom} from '../engine/core/random'
+export const gates:Record<string,number[]>={AND:[0,0,0,1],OR:[0,1,1,1],NAND:[1,1,1,0],NOR:[1,0,0,0],XOR:[0,1,1,0]}
+export function dataset(name:string,count=100,noise=.08,seed=42):Sample[]{if(gates[name])return [[0,0],[0,1],[1,0],[1,1]].map((inputs,i)=>({inputs,target:gates[name][i] as 0|1}));const r=seededRandom(seed);return Array.from({length:count},(_,i)=>{const target=(i%2) as 0|1,t=r(),j=()=>noise*(r()*2-1);let x=0,y=0;if(name==='Moons'){const a=t*Math.PI;x=target?1-Math.cos(a):Math.cos(a);y=target?.5-Math.sin(a):Math.sin(a)}else if(name==='Circles'){const a=t*Math.PI*2,rad=target?.5:1;x=rad*Math.cos(a);y=rad*Math.sin(a)}else{const a=t*4.7+target*Math.PI;x=t*Math.cos(a);y=t*Math.sin(a)}return{inputs:[x+j(),y+j()],target}})}

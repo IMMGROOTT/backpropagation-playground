@@ -1,0 +1,6 @@
+import {useEffect,useRef} from 'react'
+import {Chart,registerables} from 'chart.js'
+Chart.register(...registerables)
+export function LineChart({values,labels,color,theme,label}:{values:number[];labels:(string|number)[];color:string;theme:string;label:string}){
+ const ref=useRef<HTMLCanvasElement>(null),chart=useRef<Chart<'line'>|null>(null);useEffect(()=>{if(!ref.current)return;const text=theme==='dark'?'#8295ad':'#64748b',grid=theme==='dark'?'#233243':'#e3e9f1';chart.current=new Chart(ref.current,{type:'line',data:{labels:[],datasets:[]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:text,maxTicksLimit:5},grid:{color:grid}},y:{ticks:{color:text,maxTicksLimit:4},grid:{color:grid}}}}});return()=>{chart.current?.destroy();chart.current=null}},[theme]);useEffect(()=>{const c=chart.current;if(c){c.data.labels=labels;c.data.datasets=[{label,data:values,borderColor:color,backgroundColor:color,pointRadius:0,borderWidth:2,tension:.18}];c.update('none')}},[values,labels,color,label,theme]);return <div className="chart"><canvas ref={ref}/>{!values.length&&<span className="chart-empty">Train to collect metrics</span>}</div>
+}

@@ -1,0 +1,14 @@
+import {MathText,fmt} from './Math'
+import type {StepTrace} from '../engine/types'
+import type {Selection} from '../viz/NetworkCanvas'
+const f=fmt
+export function StepExplainer({trace:t,selection}:{trace?:StepTrace;selection:Selection}){if(!t)return <div className="explanation"><span className="eyebrow">Ready for first iteration</span><h3>Follow the computation</h3><p>Step through forward propagation, loss, the chain rule, and the gradient update. Choose a neuron to inspect its numerical values.</p><MathText value="z=Wa+b,\\quad a=f(z)"/></div>;const j=selection.layer===t.layer?Math.min(selection.neuron,t.activations.length-1):0,k=selection.source??0;let formula='',actual='',desc='',title=''
+ switch(t.phase){
+ case 'forward':title='Weighted summation';formula='z_j=\\sum_i w_{ji}a_i+b_j';actual='z_{'+(j+1)+'}='+t.weightedProducts[j].map(v=>'('+f(v)+')').join('+')+'+('+f(t.biases[j])+')='+f(t.preActivations[j]);desc='Each incoming activation contributes its weight-scaled value to this neuron.';break
+ case 'activation':title='Activation function';formula="a_j=f(z_j),\\quad f'(z_j)=\\frac{da_j}{dz_j}";actual='a_{'+(j+1)+'}='+t.activationFunction.replace('_','\\,')+'('+f(t.preActivations[j])+')='+f(t.activations[j]);desc='The nonlinear activation transforms the weighted sum. Its derivative controls error propagation.';break
+ case 'loss':title='Prediction and loss';formula=t.lossFunction==='bce'?'L=-[y\\log(\\hat y)+(1-y)\\log(1-\\hat y)]':'L=(\\hat y-y)^2';actual='\\hat y='+f(t.prediction[0])+',\\quad y='+t.target[0]+',\\quad L='+f(t.loss);desc='Measure the discrepancy between the predicted probability and the label.';break
+ case 'backward':title='Backpropagate error';formula=t.isOutput?(t.lossFunction==='bce'?'\\delta=\\hat y-y':'\\delta=2(\\hat y-y)\\sigma\'(z)'):'\\delta^{(l)}=((W^{(l+1)})^T\\delta^{(l+1)})\\odot f\'(z^{(l)})';actual='\\delta_{'+(j+1)+'}='+f(t.errorSignals![j])+',\\quad \\partial L/\\partial w_{'+(j+1)+','+(k+1)+'}='+f(t.errorSignals![j])+'\\times '+f(t.inputs[k]??0)+'='+f(t.weightGradients![j][k]??0);desc='The chain rule gives each error signal. Multiply by the original input activation to obtain a weight gradient.';break
+ case 'update':title='Gradient descent';formula="w'=w-\\eta\\frac{\\partial L}{\\partial w},\\quad b'=b-\\eta\\frac{\\partial L}{\\partial b}";actual="w'="+f(t.weights[j][k]??0)+'-('+f(t.learningRate)+'\\times '+f(t.weightGradients![j][k]??0)+')='+f(t.updatedWeights![j][k]??0);desc='Apply the average gradient from '+t.batchSize+' sample(s) only after the full batch is differentiated.';break
+ }
+ return <div className="explanation"><div className="eyebrow">Epoch {t.epoch} · Sample {t.sampleIndex+1} · Layer {t.layer+1}</div><h3>{title}</h3><div className="formula"><MathText value={formula}/></div><div className="substitution"><MathText value={actual}/></div><p>{desc}</p></div>
+}
